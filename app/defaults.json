@@ -1,0 +1,15 @@
+{
+  "heading":"Meet Shekhar Pawar",
+  "intro":"CONQUER WITHIN. ACHIEVE BEYOND",
+  "description":"A glimpse into my journey, the businesses I build, the brands I work with and the people I connect with along the way.",
+  "roles":["Performance Marketer","Public Speaker","Brand Strategist","Growth Consultant","Entrepreneur"],
+  "button":"Connect on LinkedIn","url":"https://www.linkedin.com/in/shekhar-pawar-a3b874328/",
+  "linkedin":"https://www.linkedin.com/in/shekhar-pawar-a3b874328/",
+  "portrait":"/shekhar-anime.webp","alt":"Anime portrait of Shekhar Pawar speaking at a lectern","avatar":false,
+  "stats":[
+    [1,"Monthly Ad Budget Managed","cr"],
+    [50,"Businesses Scaled","+"],
+    [50,"Speeches Delivered","+"],
+    [500,"Successful Campaigns","+"]
+  ]
+}

@@ -1,0 +1,9 @@
+node_modules/
+.next/
+.preview/
+.DS_Store
+
+.env*.local
+.hero-data/
+
+/app/sitemap-pages.generated.json
