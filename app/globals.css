@@ -598,11 +598,11 @@ h1 em::after {
   touch-action:pan-y pinch-zoom;cursor:grab;user-select:none;
 }
 .review-deck:active {cursor:grabbing}
-.review-deck:focus-visible {outline:2px solid #ffa778;outline-offset:14px;border-radius:18px}
+.review-deck:focus-visible {outline:2px solid #ffa778;outline-offset:14px;border-radius:4px}
 .review-card {
   grid-area:1/1;position:relative;width:100%;min-width:0;
   padding:clamp(22px,2.2vw,32px);overflow-wrap:anywhere;
-  border-radius:18px;box-shadow:0 12px 26px #08030524;
+  border-radius:4px;box-shadow:0 12px 26px #08030524;
   background:linear-gradient(135deg,#fff9f2,#ffe6d5);
   color:#451318;transform:rotate(-3deg) scale(.98);
 }
@@ -814,24 +814,29 @@ body:has(.messages dialog[open]) {overflow:hidden}
   .beyond li {gap:.6em}
 }
 
+.work-carousel {
+  grid-column:1/-1;min-width:0;display:flex;align-items:center;gap:12px;margin:16px 0 8px;
+}
+.work-carousel button {
+  flex:none;width:40px;height:40px;border:1px solid #ffe0c855;border-radius:3px;
+  background:transparent;color:#ffab77;font-size:22px;cursor:pointer;
+}
+.work-carousel button:hover {border-color:#ffab77}
 .work-rail {
-  grid-column:1/-1;min-width:0;width:100%;max-width:1480px;justify-self:center;
-  overflow-x:auto;scrollbar-width:none;margin:16px auto 8px;padding:6px;
+  display:flex;flex:1;min-width:0;overflow-x:auto;scrollbar-width:none;
+  padding:5px 0;overscroll-behavior-inline:contain;scroll-snap-type:x mandatory;
+  --size:clamp(245px,24vw,420px);gap:clamp(12px,1.3vw,22px);
 }
-.work-rail.in-flight {overflow:clip}
-.work-rail.awaiting-entry .work-track {opacity:0}
-.work-track {
-  position:relative;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));
-  gap:clamp(8px,1vw,18px);transform-style:preserve-3d;
-}
+.work-rail::-webkit-scrollbar {display:none}
 .work-card {
-  position:relative;display:block;min-width:0;aspect-ratio:2;
-  padding:3px;border:1px solid #ffe0c855;border-radius:10px;
-  background:#ffffff17;overflow:hidden;--size:300px;
+  position:relative;flex:none;width:var(--size);aspect-ratio:2;scroll-snap-align:start;
+  padding:3px;border:1px solid #ffe0c855;border-radius:3px;
+  background:#ffffff17;overflow:hidden;
 }
-.in-flight .work-card {will-change:transform,opacity}
-.work-card svg {width:100%;height:100%;border-radius:6px}
-.work-card .cover-title {font-size:clamp(12px,1.08vw,18px);height:60%}
+.work-card svg {width:100%;height:100%;border-radius:2px}
+.work-card .cover-title {
+  inset:auto 4px 4px;font-size:clamp(14px,1.18vw,20px);height:54%;border-radius:0 0 2px 2px;
+}
 .work-card:focus-visible,.work-card:hover {border-color:#ffab77}
 .work-link {
   grid-column:1/-1;display:inline-flex;justify-self:center;align-items:center;gap:10px;
@@ -840,8 +845,9 @@ body:has(.messages dialog[open]) {overflow:hidden}
 }
 .work-link span {color:#b94316;font-size:19px;line-height:1}
 @media(max-width:760px){
-  .work-rail {margin:20px auto 16px;padding:3px}
-  .work-track {grid-template-columns:repeat(2,minmax(0,1fr))}
-  .work-card {padding:2px;border-radius:7px;aspect-ratio:1.65}
-  .work-card .cover-title {font-size:clamp(11px,3vw,16px);gap:4px;padding:0 3% 5%;text-align:center}
+  .work-carousel {margin:20px auto 16px}
+  .work-carousel button {display:none}
+  .work-rail {--size:min(74vw,340px);padding-inline:calc((90vw - var(--size)) / 2)}
+  .work-card {scroll-snap-align:center}
+  .work-card .cover-title {font-size:clamp(13px,3.6vw,17px)}
 }

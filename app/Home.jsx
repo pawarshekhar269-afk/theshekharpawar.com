@@ -4,7 +4,6 @@ import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { gsap } from "gsap";
 
 import { useEditor, Inline, Controls } from "./Editor";
-import { workFrames } from "./work-motion";
 import { Artwork } from "./Project";
 import { projects, projectHref } from "./projects";
 import GrowthJourney from "./GrowthJourney";
@@ -178,25 +177,7 @@ export default function Hero({content:initial,enabled=false,offline=false}) {
 }
 
 function BeyondNumbers({offline}) {
-  const section = useRef(null);
-  useEffect(() => {
-    const node = section.current;
-    const media = gsap.matchMedia();
-    media.add("(prefers-reduced-motion: no-preference)", () => {
-      const observer = new IntersectionObserver(([entry]) => {
-        if (!entry.isIntersecting) return;
-        observer.disconnect();
-        gsap.from(node.querySelectorAll("h2 span, .beyond-copy, li"), {
-          y: 12, opacity: 0, stagger: .065, duration: .55, ease: "power2.out",
-          clearProps: "opacity,transform"
-        });
-      }, {threshold:.18});
-      observer.observe(node);
-      return () => observer.disconnect();
-    });
-    return () => media.revert();
-  }, []);
-  return <section className="beyond" ref={section} aria-labelledby="beyond-title">
+  return <section className="beyond" aria-labelledby="beyond-title">
     <p className="reviews-divider">BEYOND THE NUMBERS</p>
     <h2 id="beyond-title"><span>Beyond the Talk,</span>{" "}<span><em>Witness the Walk.</em></span></h2>
     <p className="beyond-copy">Behind every campaign is a strategy. Behind every result is a story. Explore the work, decisions and experiences that have shaped this journey.</p>
@@ -207,65 +188,25 @@ function BeyondNumbers({offline}) {
 }
 
 function WorkCarousel({offline}) {
-  const rail=useRef(null);
-  useEffect(()=>{
-    const node=rail.current;
-    const track=node.firstElementChild;
-    const cards=Array.from(track.children);
-    const motion=matchMedia("(prefers-reduced-motion: reduce)");
-    if(motion.matches || !node.animate)return;
-    let animations=[],started=false,done=false;
-    const initialWidth=track.clientWidth;
-    if(node.getBoundingClientRect().top>=window.innerHeight)node.classList.add("awaiting-entry");
-    function finish(){
-      done=true;
-      observer.disconnect();
-      animations.forEach(animation=>animation.cancel());
-      node.classList.remove("in-flight","awaiting-entry");
-    }
-    const observer=new IntersectionObserver(([entry])=>{
-      if(done)return;
-      if(entry.intersectionRatio<.15){
-        if(started)animations.forEach(animation=>animation.pause());
-        return;
-      }
-      if(started){
-        animations.forEach(animation=>{if(animation.playState==="paused")animation.play()});
-        return;
-      }
-      started=true;
-      const sequence=workFrames(track,cards);
-      node.classList.add("in-flight");
-      animations=cards.map((card,i)=>card.animate(sequence[i].frames,{
-        duration:sequence[i].duration,fill:"both",easing:"linear"
-      }));
-      node.classList.remove("awaiting-entry");
-      animations[animations.length-1].onfinish=finish;
-    },{threshold:[0,.15]});
-    const size=new ResizeObserver(()=>{
-      if(started && track.clientWidth!==initialWidth)finish();
-    });
-    size.observe(track);
-    observer.observe(node);
-    motion.addEventListener("change",finish);
-    const keyboardFocus=event=>{if(event.target.matches(":focus-visible"))finish()};
-    node.addEventListener("focusin",keyboardFocus);
-    node.addEventListener("click",finish);
-    return ()=>{
-      finish();
-      size.disconnect();
-      motion.removeEventListener("change",finish);
-      node.removeEventListener("focusin",keyboardFocus);
-      node.removeEventListener("click",finish);
-    };
-  },[]);
-  return <div className="work-rail" ref={rail} role="region" aria-label="Portfolio projects">
-    <div className="work-track">
+  const rail = useRef(null);
+  function move(direction) {
+    const node = rail.current;
+    const step = node.firstElementChild.offsetWidth + parseFloat(getComputedStyle(node).columnGap);
+    const end = node.scrollWidth - node.clientWidth;
+    if (direction > 0 && node.scrollLeft >= end - 1) node.scrollLeft = 0;
+    else if (direction < 0 && node.scrollLeft <= 1) node.scrollLeft = end;
+    else node.scrollLeft += direction * step;
+  }
+
+  return <div className="work-carousel" role="region" aria-label="Portfolio projects">
+    <button type="button" aria-label="Previous project" onClick={()=>move(-1)}>←</button>
+    <div className="work-rail" ref={rail}>
       {projects.map(project=><a className="work-card" key={project.slug}
         href={projectHref(project,offline)} aria-label={project.title}>
         <Artwork project={project}/>
         <span className="cover-title">{project.title}<span aria-hidden="true">↗</span></span>
       </a>)}
     </div>
+    <button type="button" aria-label="Next project" onClick={()=>move(1)}>→</button>
   </div>;
 }

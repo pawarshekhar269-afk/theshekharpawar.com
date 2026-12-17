@@ -1,3 +1,4 @@
+import PageScroll from "./PageScroll";
 import "./globals.css";
 
 export const metadata = {
@@ -8,5 +9,5 @@ export const metadata = {
 };
 
 export default function Layout({ children }) {
-  return <html lang="en"><body>{children}</body></html>;
+  return <html lang="en"><body><PageScroll />{children}</body></html>;
 }
