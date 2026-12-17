@@ -817,14 +817,9 @@ body:has(.messages dialog[open]) {overflow:hidden}
 .work-carousel {
   grid-column:1/-1;min-width:0;display:flex;align-items:center;gap:12px;margin:16px 0 8px;
 }
-.work-carousel button {
-  flex:none;width:40px;height:40px;border:1px solid #ffe0c855;border-radius:3px;
-  background:transparent;color:#ffab77;font-size:22px;cursor:pointer;
-}
-.work-carousel button:hover {border-color:#ffab77}
 .work-rail {
   display:flex;flex:1;min-width:0;overflow-x:auto;scrollbar-width:none;
-  padding:5px 0;overscroll-behavior-inline:contain;scroll-snap-type:x mandatory;
+  padding:5px 0;overscroll-behavior-inline:contain;
   --size:clamp(245px,24vw,420px);gap:clamp(12px,1.3vw,22px);
 }
 .work-rail::-webkit-scrollbar {display:none}
@@ -846,8 +841,12 @@ body:has(.messages dialog[open]) {overflow:hidden}
 .work-link span {color:#b94316;font-size:19px;line-height:1}
 @media(max-width:760px){
   .work-carousel {margin:20px auto 16px}
-  .work-carousel button {display:none}
   .work-rail {--size:min(74vw,340px);padding-inline:calc((90vw - var(--size)) / 2)}
   .work-card {scroll-snap-align:center}
   .work-card .cover-title {font-size:clamp(13px,3.6vw,17px)}
+}
+
+@media(prefers-reduced-motion:reduce){
+  .work-rail {scroll-snap-type:x mandatory}
+  .work-card[aria-hidden=true] {display:none}
 }

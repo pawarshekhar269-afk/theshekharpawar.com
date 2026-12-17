@@ -189,24 +189,80 @@ function BeyondNumbers({offline}) {
 
 function WorkCarousel({offline}) {
   const rail = useRef(null);
-  function move(direction) {
+  useEffect(() => {
+    let resumeAfter = 0;
     const node = rail.current;
-    const step = node.firstElementChild.offsetWidth + parseFloat(getComputedStyle(node).columnGap);
-    const end = node.scrollWidth - node.clientWidth;
-    if (direction > 0 && node.scrollLeft >= end - 1) node.scrollLeft = 0;
-    else if (direction < 0 && node.scrollLeft <= 1) node.scrollLeft = end;
-    else node.scrollLeft += direction * step;
-  }
+    const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+    const hover = matchMedia("(hover: hover)");
+    let visible = false, pressed = false, frame, last, span, position, written;
+
+    function tick(now) {
+      const elapsed = Math.min(now - last, 50);
+      last = now;
+      const current = node.scrollLeft;
+      // Follow native swipe momentum before resuming.
+      if (current !== written) {
+        resumeAfter = now + 1500;
+        written = position = current;
+      }
+      if (span && now >= resumeAfter) {
+        position = (position + elapsed * 0.032) % span;
+        node.scrollLeft = position;
+        written = node.scrollLeft;
+      }
+      frame = requestAnimationFrame(tick);
+    }
+    function sync() {
+      cancelAnimationFrame(frame);
+      if (!visible || reduced.matches || pressed || document.hidden ||
+          (hover.matches && node.matches(":hover")) || node.querySelector(":focus-visible")) return;
+      written = position = node.scrollLeft;
+      last = performance.now();
+      frame = requestAnimationFrame(tick);
+    }
+    function hold() { pressed = true; sync(); }
+    function release() {
+      if (!pressed) return;
+      pressed = false;
+      resumeAfter = performance.now() + 1500;
+      sync();
+    }
+    const view = new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+      sync();
+    });
+    const size = new ResizeObserver(() => {
+      const first = node.firstElementChild;
+      span = node.children[projects.length].getBoundingClientRect().left -
+        first.getBoundingClientRect().left;
+      sync();
+    });
+    view.observe(node);
+    size.observe(node);
+    size.observe(node.firstElementChild);
+    const events = [
+      [node,"pointerdown",hold], [window,"pointerup",release], [window,"pointercancel",release],
+      [node,"pointerenter",sync], [node,"pointerleave",sync],
+      [node,"focusin",sync], [node,"focusout",sync],
+      [document,"visibilitychange",sync], [reduced,"change",sync]
+    ];
+    for (const [target,type,handler] of events) target.addEventListener(type,handler);
+    return () => {
+      cancelAnimationFrame(frame);
+      view.disconnect();
+      size.disconnect();
+      for (const [target,type,handler] of events) target.removeEventListener(type,handler);
+    };
+  }, []);
 
   return <div className="work-carousel" role="region" aria-label="Portfolio projects">
-    <button type="button" aria-label="Previous project" onClick={()=>move(-1)}>←</button>
     <div className="work-rail" ref={rail}>
-      {projects.map(project=><a className="work-card" key={project.slug}
+      {[0,1].flatMap(copy=>projects.map(project=><a className="work-card" key={copy + project.slug}
+        aria-hidden={copy === 1} tabIndex={copy ? -1 : 0}
         href={projectHref(project,offline)} aria-label={project.title}>
         <Artwork project={project}/>
         <span className="cover-title">{project.title}<span aria-hidden="true">↗</span></span>
-      </a>)}
+      </a>))}
     </div>
-    <button type="button" aria-label="Next project" onClick={()=>move(1)}>→</button>
   </div>;
 }
