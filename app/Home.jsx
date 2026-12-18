@@ -2,12 +2,12 @@
 
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { gsap } from "gsap";
+import Link from "next/link";
 
 import { useEditor, Inline, Controls } from "./Editor";
 import { Artwork } from "./Project";
 import { projects, projectHref } from "./projects";
 import GrowthJourney from "./GrowthJourney";
-// import ClientMessages from "./ClientMessages";
 import Testimonials from "./Testimonials";
 import defaults from "./defaults.json";
 
@@ -28,7 +28,7 @@ function HeroTitle({editor,roles}) {
         setTyped(roles[0]);
         return;
       }
-      let role = 0, length = 0, erasing = false;
+      let role = 0, length = roles[0].length, erasing = true;
       function tick() {
         const word = roles[role];
         length += erasing ? -1 : 1;
@@ -44,8 +44,8 @@ function HeroTitle({editor,roles}) {
         }
         timer = setTimeout(tick, delay);
       }
-      setTyped("");
-      timer = setTimeout(tick, 380);
+      setTyped(roles[0]);
+      timer = setTimeout(tick, 2200);
     }
     start();
     motion.addEventListener("change", start);
@@ -55,7 +55,7 @@ function HeroTitle({editor,roles}) {
     };
   }, [roles]);
 
-  return <h1 className="font-bold" style={{fontSize:Math.min(10.8,198/Math.max(1,editor.content.heading.length))+"cqw"}}>
+  return <h1>
     <Inline name="heading" editor={editor}/>
     <span className="sr-only"> — {roles.join(", ")}</span>
     <em data-field="roles" aria-hidden="true" style={{fontSize:Math.min(9.2,185/Math.max(...roles.map(r=>r.length)))+"cqw"}}>{typed}</em>
@@ -68,17 +68,20 @@ function Counter({ target, index, format }) {
 
   useEffect(() => {
     const element = ref.current;
+    // Never rewind a total the browser already painted during a reload.
+    if (!element.closest(".hero-intro")) return;
     const media = gsap.matchMedia();
     media.add("(prefers-reduced-motion: no-preference)", () => {
       const count = { value: 0 };
       const render = () => {
         element.textContent = formatStat(Math.floor(count.value), format);
       };
+      render();
+      element.dataset.counting = "";
       const tween = gsap.to(count, {
         value: target, paused: true, duration: target === 1 ? .55 : 2.2,
         delay: index * .12, ease: "power2.out", onUpdate: render,
       });
-      render();
       const observer = new IntersectionObserver(([entry]) => {
         if (entry.isIntersecting) {
           observer.disconnect();
@@ -89,13 +92,14 @@ function Counter({ target, index, format }) {
       return () => {
         observer.disconnect();
         element.textContent = label;
+        delete element.dataset.counting;
       };
     });
     return () => media.revert();
   }, [target, index, label, format]);
 
   return <><strong className="sr-only">{label}</strong>
-    <output aria-hidden="true" className="tabular-nums" ref={ref}>{label}</output></>;
+    <output aria-hidden="true" className="tabular-nums" ref={ref} data-start={formatStat(0,format)}>{label}</output></>;
 }
 
 export default function Hero({content:initial,enabled=false,offline=false}) {
@@ -120,8 +124,6 @@ export default function Hero({content:initial,enabled=false,offline=false}) {
         else window.removeEventListener("pointermove",track);
       });
       visibility.observe(root.current.querySelector(".hero"));
-      gsap.from("header, .stats", { opacity: 0, y: 12, stagger: .1, duration: .85, ease: "power2.out" });
-      gsap.from(".copy > *", { opacity: 0, y: 18, duration: .7, stagger: .075, ease: "power3.out" });
       return () => {visibility.disconnect();window.removeEventListener("pointermove",track)};
     }, root);
     return () => media.revert();
@@ -129,7 +131,14 @@ export default function Hero({content:initial,enabled=false,offline=false}) {
 
   return <main ref={root} className="text-white">
     <Controls editor={editor}/>
-    <div id="home" data-editing={editing} onClickCapture={editor.pick} className="hero relative isolate overflow-hidden">
+    <div id="home" data-editing={editing} onClickCapture={editor.pick} className="hero relative isolate overflow-hidden" suppressHydrationWarning>
+    <script dangerouslySetInnerHTML={{__html:`(() => {
+      const hero = document.currentScript?.parentElement;
+      if (!hero || performance.getEntriesByType("navigation")[0]?.type !== "navigate") return;
+      hero.classList.add("hero-intro");
+      // Reveal the server totals even if the animation bundle fails to load.
+      setTimeout(() => hero.classList.remove("hero-intro"), 4000);
+    })()`}} />
     <div className="glow absolute -z-20" />
     <div data-field="portrait" className={anime ? "art speaker-art pointer-events-none" : "art pointer-events-none"}>
       <div className="halo">
@@ -168,11 +177,21 @@ export default function Hero({content:initial,enabled=false,offline=false}) {
     </div>
     <Testimonials />
     <BeyondNumbers offline={offline} />
-    <GrowthJourney />
-    <section className="unfinished-story" aria-labelledby="story-title">
-      <h2 id="story-title" className="section-divider"><span>A Few Pages From an Unfinished Story</span></h2>
-    </section>
-    {/* <ClientMessages /> */}
+    <GrowthJourney>
+      <section className="cabin" aria-labelledby="story-title">
+        <div className="cabin-view" aria-hidden="true" />
+        <picture aria-hidden="true">
+          <source media="(orientation:portrait)" srcSet="/journal-portrait.webp" />
+          <img className="cabin-frame" src="/journal-cabin.webp" alt="" decoding="async" />
+        </picture>
+        <div className="cabin-copy">
+          <p className="section-divider"><span>A Few Pages From an Unfinished Story</span></p>
+          <h2 id="story-title" className="journal-title">THE JOURNAL <em>BEYOND BUSINESS</em></h2>
+          <p className="journal-intro">Beyond business and milestones, there's a world of ideas, experiences, books and perspectives worth exploring.</p>
+          <Link className="work-link" href="/journal">Read My Journal <span aria-hidden="true">↗</span></Link>
+        </div>
+      </section>
+    </GrowthJourney>
   </main>;
 }
 

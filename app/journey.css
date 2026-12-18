@@ -6,20 +6,19 @@
   padding:clamp(42px,8svh,110px) 0;overflow:clip;
   background:radial-gradient(ellipse at 65% 85%,#9c401f55,transparent 60%),linear-gradient(#160f13,transparent 26%);
 }
-.journey header {width:92%;margin:auto;text-wrap:balance}
+.journey header {width:92%;margin-inline:auto;text-wrap:balance}
 .section-divider {
   font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display",system-ui,sans-serif;
   text-transform:uppercase;text-wrap:balance;
   display:flex;align-items:center;justify-content:center;gap:clamp(8px,1.3vw,20px);
-  color:#ffab80;letter-spacing:.21em;font-size:clamp(10px,3vw,12px);font-weight:600;
 }
 .section-divider::before,
 .section-divider::after {
   content:"";flex:0 1 72px;height:1px;background:linear-gradient(90deg,transparent,#e77a45);
 }
 .section-divider::after {transform:scaleX(-1)}
-.journey h2 {margin:2vh auto;font-size:clamp(32px,min(4.65vw,7svh),86px);font-weight:600;line-height:1.06;letter-spacing:-.052em}
-.journey header p:last-child {color:#c9bdb7;font-size:clamp(15px,1.35vw,21px);line-height:1.45}
+.journey header h2 {margin:2vh auto}
+.journey header p:last-child {max-width:48ch;margin-inline:auto;color:#c9bdb7;font-size:clamp(15px,1.35vw,21px);line-height:1.45}
 .journey ol {display:grid;gap:12px;margin:38px auto 0;width:min(90%,450px);list-style:none;padding:0}
 .journey li {
   --line:#b95629;
@@ -33,10 +32,36 @@
   flex:none;width:1.6em;height:1.6em;
   background:url("/metro-roundel.svg") center/contain no-repeat;
 }
-.journey.travelling {height:440svh}
+.journey-quote {
+  margin:12px auto 0;color:#ffab80;text-align:center;
+  font:italic clamp(12px,1vw,14px)/1.4 Georgia,serif;
+}
+
+/* Keep the semantic list as the no-script layout. */
+@media not (scripting: none) {
+.journey.travelling {height:595svh}
 .travelling .journey-panel {position:sticky;top:0;height:100svh;display:flex;flex-direction:column;padding-bottom:0}
 .travelling .journey-stage {position:relative;flex:1}
-.journey-stage canvas {position:absolute;inset:0;width:100%;height:100%;pointer-events:none;
+.travelling .journey-quote {
+  position:absolute;top:81%;inset-inline:0;z-index:2;margin:0;
+  text-shadow:0 1px 4px #000,0 0 10px #000;pointer-events:none;
+}
+.preparing .journey-stage {background:url("/metro-start.webp") center 60%/cover no-repeat}
+.restoring .journey-panel {background:var(--metro-frame) center/100% 100% no-repeat,#0c0b0c}
+.restoring .journey-stage {background:none}
+.journey.preparing:not(.restoring) ol {opacity:0}
+.journey.restoring li {transform:var(--preview)}
+.travelling .journey-panel {--depart:0;--enter:0}
+.travelling .journey-panel > header {position:relative;z-index:2}
+.travelling .journey-panel::after {
+  content:"";position:absolute;inset:0;z-index:5;pointer-events:none;
+  background:linear-gradient(100deg,transparent 41%,#badfff29 46%,#fff4dea8 50%,#fef9f830 54%,transparent 59%);
+  transform:translateX(calc(-80% + var(--enter) * 160%));
+}
+.travelling :is(.journey-panel > header,.journey-stage ol,.journey-quote) {opacity:calc(1 - var(--depart))}
+.journey-stage canvas {
+  position:absolute;bottom:0;left:0;width:100%;
+  height:calc(100% + var(--inset,0px));pointer-events:none;
 }
 
 .travelling ol {
@@ -45,6 +70,7 @@
 .travelling li {
   position:absolute;left:0;bottom:var(--post);will-change:transform;
   --post:clamp(12px,1.6vw,3svh);
+  transform-origin:50% calc(100% + var(--post));
   transform:translateX(-50%);width:19%;max-width:330px;
   font-size:clamp(11px,min(1.28vw,2.6svh),24px);text-wrap:balance;
 }
@@ -57,25 +83,98 @@
   box-shadow:0 2px 0 #252428,2px 3px 0 #686669,0 4px 18px #f26b244a;
 }
 @media(max-width:760px){
+  .journey {--journey-height:clamp(520px,89svh,890px);min-height:var(--journey-height)}
   .journey-panel {padding-block:var(--home-section-edge) 0}
   .journey header {padding-top:0}
-  .journey.travelling {height:auto}
-  .travelling .journey-panel {
-    --pillar-extension:clamp(0px,100svh - 302px - 42vw,min(24svh,48vw));
-    position:relative;top:auto;height:min(100svh,calc(302px + 42vw + var(--pillar-extension)));
-  }
-  .travelling .journey-stage::before {
-    content:"";position:absolute;height:var(--pillar-extension);
-  }
+  .journey.travelling {height:287svh}
   .journey header p:last-child {font-size:14px;line-height:1.35}
-  .travelling li {flex-direction:column;gap:.25em;font-size:clamp(10px,2.6vw,14px);padding:.35em .1em;width:22%}
-  .journey h2 {margin:9px auto;max-width:15em;font-size:clamp(27px,7.8vw,44px)}
+  .travelling li {flex-direction:column;gap:.2em;font-size:clamp(10px,2.75vw,15px);padding:.3em .1em;width:25%}
+  .journey header h2 {margin:12px auto}
   .journey:not(.travelling) ol {max-width:360px;margin-top:20px;gap:8px}
 }
 @media(min-width:761px) and (max-height:680px){
   .travelling .journey-panel {padding-top:3svh}
 }
 @media(max-height:680px){
-  .travelling h2 {margin:1svh auto;font-size:clamp(24px,5svh,34px)}
+  .travelling header h2 {margin:1svh auto}
   .travelling li {padding-block:.3em}
+}
+}
+
+.cabin {
+  --travel:1;--read:1;
+  position:relative;isolation:isolate;overflow:hidden;display:grid;grid-template:1fr / 1fr;place-items:center;
+  min-height:max(530px,100svh);background:#0c1821;color:#11222c;
+}
+.cabin picture {display:contents}
+.cabin-view,.cabin-frame,.cabin::before,.cabin::after {
+  position:absolute;inset:0;width:100%;height:100%;pointer-events:none;
+}
+.cabin-view {
+  z-index:-4;background:#cddceb url(/journal-delhi.webp) 18% top/136% 100% no-repeat;
+  transform:scaleX(1.12) translateX(calc(4% - var(--travel) * 7%));
+}
+.cabin::before {
+  content:"";z-index:-3;
+  background:radial-gradient(ellipse at 50% 42%,#f9fdffca,transparent 49%),
+    linear-gradient(110deg,transparent 29%,#fff2 36%,transparent 43%);
+}
+.cabin-frame {
+  z-index:-2;max-width:none;
+  transform:scale(calc(1 + .055 * var(--travel)));transform-origin:50% 44%;
+}
+.cabin::after {
+  content:"";z-index:-1;
+  background:radial-gradient(ellipse at 5% 49%,#ffeac959,transparent 22%),
+    radial-gradient(ellipse at 95% 45%,#fbdec045,transparent 24%);
+}
+.cabin-copy {grid-area:1/1;width:min(58%,860px);padding:0 0 10svh;text-align:center}
+.cabin .section-divider {
+  color:#244355;font-weight:700;letter-spacing:.14em;
+}
+.cabin .section-divider::before,.cabin .section-divider::after {background:linear-gradient(90deg,transparent,#34546899)}
+.cabin .journal-title {margin:clamp(12px,2svh,28px) auto;max-width:none}
+.cabin .journal-title em {display:block;color:#173f52}
+.cabin .journal-intro {
+  max-width:46ch;margin:0 auto clamp(18px,3svh,36px);
+  font:500 clamp(15px,1.25vw,20px)/1.5 Arial,sans-serif;text-wrap:balance;color:#122e3c;
+}
+.cabin .work-link {
+  background:#0b315c;color:white;border:1px solid #ffffff90;
+  box-shadow:0 6px 20px #08182433;transition:background .2s;
+}
+.cabin .work-link span {color:#ffbf94}
+.cabin .work-link:hover {background:#20495c}
+.cabin .work-link:focus-visible {outline:3px solid white;outline-offset:3px}
+@media(orientation:portrait){
+  .cabin-copy {width:76%;padding-bottom:9svh}
+  .cabin .section-divider {max-width:36ch;margin:auto}
+  .cabin-view {background-size:auto 96%;background-position:57% top}
+}
+@media(max-height:680px){
+  .cabin-copy {padding-bottom:7svh}
+  .cabin .journal-intro {font-size:14px;line-height:1.35;margin-bottom:12px}
+  .cabin .journal-title {margin:9px auto}
+  .cabin .work-link {padding:9px 18px}
+}
+@media not (scripting:none) {
+  .travelling .cabin {
+    position:absolute;inset:0;z-index:4;min-height:0;
+    --travel:0;--read:0;pointer-events:none;
+    /* Move the edge with the reflection so both scenes never fill the window. */
+    mask-image:linear-gradient(100deg,black 48%,transparent 52%);
+    mask-size:260% 100%;mask-repeat:no-repeat;
+    mask-position:calc(100% - var(--enter) * 100%) 0;
+  }
+  .travelling.inside .cabin {pointer-events:auto}
+  .travelling .cabin-copy {
+    opacity:var(--read);
+    transform:translateY(calc(24px * (1 - var(--read))));
+  }
+  .travelling .cabin .journal-title em {transform:translateY(calc(12px * (1 - var(--read))))}
+  .travelling .cabin .journal-intro {opacity:calc(1.6 * var(--read) - .6);transform:translateY(calc(22px * (1 - var(--read))))}
+  .travelling .cabin .work-link {opacity:calc(2 * var(--read) - 1);transform:translateY(calc(34px * (1 - var(--read))))}
+  .travelling.preparing.inside .cabin,.travelling .cabin:has(:focus-visible) {
+    mask-image:none;--read:1!important;--travel:1!important;
+  }
 }

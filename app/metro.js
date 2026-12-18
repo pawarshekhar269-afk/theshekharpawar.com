@@ -33,7 +33,7 @@ function assembly(build) {
   return group;
 }
 
-const silver="#ced1d6", dark="#25232a", glass="#141822", stripe="!#ed6e28";
+const silver="#ced1d6", dark="#25232a", glass="#141822", stripe="!#14589e";
 function coach(front) {
   return assembly(box=>{
     box(silver,0,2.15,0,19.5,3.14,3.15,0,.32);
@@ -42,14 +42,13 @@ function coach(front) {
     for(const side of [-1,1]){
       const z=side*1.59;
       box(glass,0,2.52,z,19.07,1.35,.04);
-      box(stripe,0,1.72,z,19.1,.19,.05);
+      box(stripe,0,3.46,z,18.95,.14,.04);
       box("#727680",0,1.09,z,19,.046,.04);
       for(const x of [-7.4,-2.6,2.2,7]){
         box("#59606a",x,2.02,z,1.76,2.57,.09);
         for(const dx of [-.421,.421]){
           box(silver,x+dx,2.02,z*1.02,.808,2.49,.06);
           box("!#39404a",x+dx,2.51,z*1.045,.63,1.16,.04,0,.02);
-          box(stripe,x+dx,1.72,z*1.045,.808,.19,.04);
         }
         if(x<7) for(const dx of [1.7,3.1]){
           box("!#303844",x+dx,2.55,z*1.02,1.32,1.12,.04);
@@ -85,7 +84,7 @@ function coach(front) {
 
 function viaduct(){
   return assembly(box=>{
-    for(let x=-48;x<=152;x+=4){
+    for(let x=-68;x<=152;x+=4){
       const a=angle(x), y=height(x);
       box("#655955",x,y-1.34,0,4.1,1.45,5.9,a);
       box("#92857d",x,y-.59,0,4.1,.34,6.4,a);
@@ -132,8 +131,7 @@ function delhi(){
 
 }
 
-const spacing=20;
-function overheadLines(){
+function overheadLines(spacing){
   // Trace the top of the pantograph shoe in the same inclined frame as the car.
   function contact(x){
     const a=angle(x);
@@ -146,7 +144,7 @@ function overheadLines(){
       box(color,(x+u)/2,(y+v)/2,0,Math.hypot(u-x,v-y)+.012,size,size,
         Math.atan2(v-y,u-x));
     }
-    for(let start=-50;start<150;start+=spacing){
+    for(let start=-3.5*spacing;start<150;start+=spacing){
       const [x,y]=contact(start);
       // Place each cantilever in the gap between station roofs.
       const base=height(x)-.45;
@@ -172,15 +170,16 @@ function overheadLines(){
   });
 }
 
-function stations(count){
+const roofHeight=5.85, roofThickness=.44;
+function stations(count,spacing){
   return assembly(box=>{
     for(let i=0;i<count;i++){
       const x=i*spacing, y=height(x), a=angle(x);
       const beam=(material,dy,z,w,h,d)=>box(material,x,y+dy,z,w*.37,h,d,a);
       beam("#796d67",.18,-5,44,1.1,6);
       beam("!#ffae54",.78,-2.1,44,.11,.22);
-      beam("#444049",5.85,-5,46,.44,8);
-      beam(stripe,5.92,-.95,46,.2,.15);
+      beam("#444049",roofHeight,-5,46,roofThickness,8);
+      beam("!#ed6e28",5.92,-.95,46,.2,.15);
       beam("!#fff0c3",5.58,-1.2,45,.09,.17);
       beam("#292428",3,-7.6,43,5,.3);
       for(let dx=-6;dx<=6;dx+=4){
@@ -194,7 +193,40 @@ function stations(count){
   });
 }
 
-export function createMetro(stage,onLoss,count){
+// One shared, unlit print across the visible side of each coach.
+function agencyStrip(logo){
+  const print=document.createElement("canvas");
+  print.width=1920;
+  print.height=120;
+  const ctx=print.getContext("2d");
+  ctx.fillStyle="#0A0118";
+  ctx.fillRect(0,0,1920,120);
+  ctx.fillStyle="#FF0AB6";
+  ctx.fillRect(0,0,1920,5);
+  for(const x of [0,866,1762]){
+    for(let i=0;i<3;i++){
+      const left=x+i*38;
+      ctx.beginPath();
+      ctx.moveTo(left,120);
+      ctx.lineTo(left+55,5);
+      ctx.lineTo(left+82,5);
+      ctx.lineTo(left+27,120);
+      ctx.fill();
+    }
+  }
+  ctx.imageSmoothingQuality="high";
+  ctx.drawImage(logo,101,37,531,87,193,10,635,104);
+  ctx.fillStyle="#fffaf0";
+  ctx.font="bold 122px Arial, sans-serif";
+  ctx.textAlign="center";
+  ctx.fillText("erivize.com",1393,104,688);
+  const map=new T.CanvasTexture(print);
+  map.colorSpace=T.SRGBColorSpace;
+  return new T.Mesh(new T.PlaneGeometry(18.72,1.17),
+    new T.MeshBasicMaterial({map,toneMapped:false}));
+}
+
+export function createMetro(stage,onLoss,count,logo){
   const renderer=new T.WebGLRenderer({alpha:true,antialias:true,powerPreference:"low-power"});
   const canvas=renderer.domElement;
   canvas.setAttribute("aria-hidden","true");
@@ -220,7 +252,14 @@ export function createMetro(stage,onLoss,count){
     bar.position.y=offset;
     badge.add(bar);
   }
+  const strip=logo && agencyStrip(logo);
   for(const coach of cars){
+    if(strip){
+      const panel=strip.clone();
+      panel.position.set(-.08,1.27,1.7);
+      coach.add(panel);
+      continue;
+    }
     for(const x of [-5,4.6]){
       const mark=badge.clone();
       mark.position.set(x,1.26,1.64);
@@ -234,7 +273,8 @@ export function createMetro(stage,onLoss,count){
   const headlight=new T.PointLight(0xffda99,32,12);
   headlight.position.set(11,1.3,0);
   lead.add(headlight);
-  scene.add(...cars,...joints,viaduct(),stations(count),overheadLines(),delhi(),key,rim,new T.HemisphereLight(0xfff7ed,0x976553,1.6));
+  const platforms=new T.Group();
+  scene.add(...cars,...joints,viaduct(),platforms,delhi(),key,rim,new T.HemisphereLight(0xfff7ed,0x976553,1.6));
   scene.fog=new T.Fog(0x130f11,108,223);
   // A soft strip light reflected along the stainless steel and dark glazing.
   const pixels=new Uint8Array(256*128*4);
@@ -248,35 +288,50 @@ export function createMetro(stage,onLoss,count){
   studio.needsUpdate=true;
   scene.environment=studio;
   scene.environmentIntensity=.48;
-  const anchors=Array.from({length:count},()=>[0,0]);
-  const roof=new T.Vector3();
-  let width, heightPx, vertical, lastFocus;
+  const anchors=Array.from({length:count},()=>[0,0,0]);
+  const roof=new T.Vector3(), edge=new T.Vector3();
+  const windowTarget=new T.Vector3();
+  let width, heightPx, vertical, lastFocus, spacing, lastZoom, topInset;
   return {
-    render(p){
-      const w=stage.clientWidth,h=stage.clientHeight;
+    render(p,mobile=false,w=stage.clientWidth,h=stage.clientHeight,zoom=0,inset=0){
       if(!w || !h)return {index:0,anchors:[]};
-      if(width!==w || heightPx!==h){
-        width=w; heightPx=h; lastFocus=undefined;
-        // Keep two platforms in view with the next sign entering at the edge.
-        // Extend the view below the rails without moving the station signs.
-        const extra=parseFloat(getComputedStyle(stage,"::before").height) || 0;
-        const frameHeight=h-extra;
-        vertical=Math.max(34,48*frameHeight/w);
-        camera.fov=T.MathUtils.radToDeg(2*Math.atan(vertical/(2*96)));
-        camera.setViewOffset(w,frameHeight,0,0,w,h);
-        camera.aspect=48/vertical;
-        camera.updateProjectionMatrix();
-        renderer.setPixelRatio(Math.min(devicePixelRatio,w<=760?1.35:1.65,Math.sqrt(1800000/(w*h))));
-        renderer.setSize(w,h,false);
+      const stationGap=mobile ? 24 : 20;
+      if(spacing!==stationGap){
+        spacing=stationGap;
+        platforms.traverse(obj=>{obj.geometry?.dispose();obj.material?.dispose()});
+        platforms.clear();
+        platforms.add(stations(count,spacing),overheadLines(spacing));
+        width=undefined;
       }
-      // Ease into each platform and hold briefly while the sign is readable.
-      const position=p*(count-1);
+      if(width!==w || heightPx!==h || topInset!==inset){
+        topInset=inset;
+        width=w; heightPx=h; lastFocus=undefined;
+        const span=mobile ? 42 : 48;
+        vertical=Math.max(34,span*h/w);
+        camera.fov=T.MathUtils.radToDeg(2*Math.atan(vertical/(2*96)));
+        camera.aspect=span/vertical;
+        // Keep fine lettering at screen resolution while bounding GPU work on large displays.
+        renderer.setPixelRatio(Math.min(devicePixelRatio,mobile?3:2,Math.sqrt(2400000/(w*(h+inset)))));
+        renderer.setSize(w,h+inset,false);
+      }
+      // Leave room for the whole platform beyond the right edge on phones.
+      const approach=mobile ? 1.8 : 1.5;
+      const position=p*(count-1+approach)-approach;
       const leg=Math.floor(position);
       // Continuous velocity at station boundaries avoids the old stop/start jerk.
       const fraction=position-leg;
-      const t=fraction-.72*Math.sin(2*Math.PI*fraction)/(2*Math.PI);
-      const center=spacing*(leg+t);
-      const index=Math.round(position);
+      // Short mobile scrolls need less acceleration between stops.
+      const ease=mobile ? .32 : .72;
+      const t=fraction-ease*Math.sin(2*Math.PI*fraction)/(2*Math.PI);
+      let center=spacing*(leg+t);
+      if(position<0){
+        // Ease into motion and match the outgoing speed at the first stop.
+        const u=1+position/approach;
+        center=mobile
+          ? spacing*approach*(u*u*(2+ease-(1+ease)*u)-1)
+          : spacing*(position-ease*approach/Math.PI*Math.sin(Math.PI*position/approach));
+      }
+      const index=position < -.25 ? -1 : Math.round(position);
       let x=center;
       cars.forEach((car,i)=>{
         if(i){
@@ -295,24 +350,47 @@ export function createMetro(stage,onLoss,count){
         car.position.set(x,height(x),0);
         car.rotation.z=angle(x);
       });
-      const lower=16.24, upper=spacing*(count-1)-16.5;
+      const lower=-approach*spacing;
+      const upper=spacing*(count-1)-(mobile ? 0 : 16.5);
       const roundClamp=(x)=>{
         if(x<=0)return 0;
         if(x>=8)return x-4;
         return x*x/16;
       };
       const focus=lower+roundClamp(center-lower+4)-roundClamp(center-upper+4);
-      if(focus!==lastFocus){
+      if(focus!==lastFocus || zoom!==lastZoom){
         lastFocus=focus;
+        lastZoom=zoom;
         const y=height(focus)+vertical*.135;
-        camera.position.set(focus+12,y+9,95);
-        camera.lookAt(focus,y,0);
+        // Extend the frustum behind the heading, keeping the rails at the
+        // same height. Move the optical centre to mid-screen during arrival.
+        const aspect=camera.aspect;
+        camera.setViewOffset(w,h,0,-inset*(1-.5*zoom),w,h+inset);
+        camera.aspect=aspect;
+        camera.updateProjectionMatrix();
+        // Pick the pane already nearest the centre, so zooming doesn't sweep
+        // sideways across the doors. Ease the camera onto the coach's normal.
+        const coach=mobile ? lead : car;
+        windowTarget.set(mobile ? -1.22 : 3.58,2.52,1.66).applyQuaternion(coach.quaternion).add(coach.position);
+        const distance=95*Math.pow(.22,zoom);
+        const pan=1-(1-zoom)*distance/95;
+        const tx=T.MathUtils.lerp(focus,windowTarget.x,pan);
+        const ty=T.MathUtils.lerp(y,windowTarget.y,pan);
+        const tz=windowTarget.z*pan;
+        camera.position.set(tx+12*(1-pan),ty+9*(1-pan),tz+distance);
+        const roll=coach.rotation.z*zoom;
+        camera.up.set(-Math.sin(roll),Math.cos(roll),0);
+        camera.lookAt(tx,ty,tz);
         camera.updateMatrixWorld();
         for(let i=0;i<count;i++){
-          const x=i*spacing;
-          roof.set(x,height(x)+6,-3).project(camera);
+          // Project the roof's front lip so the posts follow its on-screen slope.
+          const x=i*spacing, a=angle(x), c=Math.cos(a), s=Math.sin(a);
+          roof.set(x-s*roofThickness/2,height(x)+roofHeight+c*roofThickness/2,-1);
+          edge.set(roof.x+6*c,roof.y+6*s,roof.z).project(camera);
+          roof.project(camera);
           anchors[i][0]=(1+roof.x)*50;
-          anchors[i][1]=(1+roof.y)*50;
+          anchors[i][1]=(1+roof.y)*50*(h+inset)/h;
+          anchors[i][2]=Math.atan2((roof.y-edge.y)*(h+inset),(edge.x-roof.x)*w);
         }
       }
       renderer.render(scene,camera);
@@ -321,6 +399,7 @@ export function createMetro(stage,onLoss,count){
     dispose(){
       canvas.removeEventListener("webglcontextlost",onLoss);
       canvas.remove();
+      strip?.material.map.dispose();
       scene.traverse(obj=>{obj.geometry?.dispose();obj.material?.dispose()});
       studio.dispose();
       renderer.dispose();
